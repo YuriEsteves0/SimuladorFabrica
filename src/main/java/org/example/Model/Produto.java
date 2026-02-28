@@ -31,6 +31,14 @@ public class Produto {
         return disponivel;
     }
 
+    public static int getContadorID() {
+        return contadorID;
+    }
+
+    public static void setContadorID(int contadorID) {
+        Produto.contadorID = contadorID;
+    }
+
     public void setDisponivel(boolean disponivel) {
         this.disponivel = disponivel;
     }

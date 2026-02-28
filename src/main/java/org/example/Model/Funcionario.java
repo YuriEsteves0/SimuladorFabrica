@@ -3,10 +3,10 @@ package org.example.Model;
 import org.example.Enum.NomeFuncionario;
 
 public class Funcionario {
-    private static int contadorID = 0;
     private int idFuncionario;
     private NomeFuncionario nomeFuncionario;
     private float estresse; // Maximo 1.0f
+    private static int contadorID = 0;
 
     public Funcionario() {
         this.idFuncionario = ++contadorID;

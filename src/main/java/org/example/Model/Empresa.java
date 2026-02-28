@@ -1,9 +1,6 @@
 package org.example.Model;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Queue;
+import java.util.*;
 
 public class Empresa {
     public String nomeEmpresa;
@@ -11,6 +8,9 @@ public class Empresa {
     public int tamanhoEsteira;
     public int totalTicks;
     public Queue<Produto> produtos = new ArrayDeque<>();
+    public Queue<Produto> filaCNC = new ArrayDeque<>();
+    public Queue<Produto> filaLSR = new ArrayDeque<>();
+    public Queue<Produto> filaQLTY = new ArrayDeque<>();
     public int totalPedidosGerados = 0;
     public List<Produto> produtosEmProcessamento = new ArrayList<>();
     public List<Funcionario> funcionarios = new ArrayList<>();
@@ -18,9 +18,10 @@ public class Empresa {
     public List<Maquina> maquinas = new ArrayList<>();
     public int produtosFeitos = 0;
     public List<Log> logs = new ArrayList<>();
+    public Stack<Comando> historicoComandos = new Stack<>();
 
     public Empresa() {
-        this.totalTicks = 1;
+        this.totalTicks = 0;
         this.tamanhoEsteira = 5;
     }
 
@@ -33,7 +34,26 @@ public class Empresa {
         this.recursos = recursos;
         this.logs = logs;
         this.tamanhoEsteira = 5;
-        this.totalTicks = 1;
+        this.totalTicks = 0;
+    }
+
+    public void adicionarComando(String comandoStr, String hora) {
+        Comando comando = new Comando(hora, comandoStr);
+        this.historicoComandos.push(comando);
+    }
+
+    public boolean manusearDinheiro(boolean somar, float quantidade){
+        if(somar){
+            this.dinheiro += quantidade;
+
+            return true;
+        }else{
+            if(this.dinheiro < quantidade){
+                return false;
+            }
+            this.dinheiro -= quantidade;
+            return true;
+        }
     }
 
     public void adicionarRecurso(Recurso recurso) {
@@ -50,6 +70,50 @@ public class Empresa {
 
     public void adicionarProdutoEmProcessamento(Produto produto){
         this.produtosEmProcessamento.add(produto);
+    }
+
+    public void adicionarFilaCNC(Produto produto){
+        this.filaCNC.add(produto);
+    }
+
+    public void adicionarFilaQLT(Produto produto){
+        this.filaQLTY.add(produto);
+    }
+
+    public Stack<Comando> getHistoricoComandos() {
+        return historicoComandos;
+    }
+
+    public void setHistoricoComandos(Stack<Comando> historicoComandos) {
+        this.historicoComandos = historicoComandos;
+    }
+
+    public Queue<Produto> getFilaCNC() {
+        return filaCNC;
+    }
+
+    public void setFilaCNC(Queue<Produto> filaCNC) {
+        this.filaCNC = filaCNC;
+    }
+
+    public Queue<Produto> getFilaLSR() {
+        return filaLSR;
+    }
+
+    public Queue<Produto> getFilaQLTY() {
+        return filaQLTY;
+    }
+
+    public void setFilaQLTY(Queue<Produto> filaQLTY) {
+        this.filaQLTY = filaQLTY;
+    }
+
+    public void setFilaLSR(Queue<Produto> filaLSR) {
+        this.filaLSR = filaLSR;
+    }
+
+    public void adicionarFilaLSR(Produto produto){
+        this.filaLSR.add(produto);
     }
 
     public int getTotalTicks() {
@@ -131,14 +195,6 @@ public class Empresa {
     public void setProdutos(Queue<Produto> produtos) {
         this.produtos = produtos;
     }
-
-    //    public List<Produto> getProdutos() {
-//        return produtos;
-//    }
-//
-//    public void setProdutos(List<Produto> produtos) {
-//        this.produtos = produtos;
-//    }
 
     public List<Maquina> getMaquinas() {
         return maquinas;

@@ -23,6 +23,20 @@ public class Helper {
 
         String comandoPrincipal = partesComando[0].toUpperCase();
 
+        // Primeiro, tratamos se o comando for vazio para evitar erros
+        if (partesComando.length > 0) {
+
+            if (partesComando.length == 1) {
+                empresa.adicionarComando(partesComando[0].toUpperCase(), pegarHoraAtual());
+
+            } else if (partesComando.length == 2) {
+                empresa.adicionarComando(partesComando[0].toUpperCase() + " " + partesComando[1].toUpperCase(), pegarHoraAtual());
+
+            } else if (partesComando.length == 3) {
+                empresa.adicionarComando(partesComando[0].toUpperCase() + " " + partesComando[1].toUpperCase() + " " + partesComando[2].toUpperCase(), pegarHoraAtual());
+            }
+        }
+
         switch (comandoPrincipal){
             case "HELP" -> {
                 limparConsoleFull();
@@ -39,6 +53,7 @@ public class Helper {
             case "TICK"-> {
                 limparConsoleFull();
 
+                diminuirEstresseFuncionario(empresa);
                 verifLeiLittle(empresa);
                 executarMaquina(empresa);
                 alocarProdutosMaquina(empresa);
@@ -48,12 +63,25 @@ public class Helper {
 
 
             }
+
             case "SAIR"->{
                 System.exit(0);
             }
 
-            case "FUNCIONARIO_INFO" -> {
+            case "HISTORICO" -> {
+                limparConsoleFull();
 
+                Log log = new Log(pegarHoraAtual(), "------------ COMANDOS ------------");
+                empresa.adicionarLog(log);
+                empresa.historicoComandos.forEach(comandoH -> {
+                    Log log2 = new Log(comandoH.getHora(), comandoH.getAcao());
+                    empresa.adicionarLog(log2);
+                });
+                Log log3 = new Log(pegarHoraAtual(), "------------------------");
+                empresa.adicionarLog(log3);
+            }
+
+            case "FUNCIONARIO_INFO" -> {
                 limparConsoleFull();
                 if (partesComando.length > 1) {
                     String nomeFuncionario = partesComando[1].toUpperCase();
@@ -136,10 +164,62 @@ public class Helper {
                 }
             }
 
-            default -> {
+            case "CONTRATAR" -> {
+                float custoContratacao = 2000f;
 
+                if(empresa.manusearDinheiro(false, custoContratacao)){
+                    NomeFuncionario[] nomesDisp = NomeFuncionario.values();
+
+                    int indiceAleatorio = (int) (Math.random() * nomesDisp.length);
+                    NomeFuncionario nomeSorteado = nomesDisp[indiceAleatorio];
+
+                    Funcionario funcionario = new Funcionario(nomeSorteado);
+                    empresa.adicionarFuncionario(funcionario);
+
+                    Log log = new Log(pegarHoraAtual(), "Funcionario " + funcionario.getNomeFuncionario() + " contratado");
+                    empresa.adicionarLog(log);
+                }else{
+                    Log log = new Log(pegarHoraAtual(), "Saldo insuficiente para contratar!");
+                    empresa.adicionarLog(log);
+                }
+            }
+
+            case "MAQUINA_COMPRAR" -> {
+                limparConsoleFull();
+                if(partesComando.length > 1){
+                    String subcomando = partesComando[1].toUpperCase();
+                    tratarSubcomando("MAQUINA_COMPRAR", subcomando, empresa);
+                }
+            }
+
+            default -> {
+                limparConsoleFull();
+                String hora = pegarHoraAtual();
+                String mensagem = "COMANDO NÃO RECONHECIDO: " + comando;
+
+                empresa.adicionarLog(new Log(hora, mensagem));
+
+                System.out.println(Cores.VERMELHO + "[ERRO] " + Cores.RESET + mensagem);
             }
         }
+    }
+
+    private static void diminuirEstresseFuncionario(Empresa empresa){
+        List<Funcionario> funcionariosTrabalhando = new ArrayList<>();
+        List<Funcionario> ausentes = new ArrayList<>(empresa.getFuncionarios());
+
+        empresa.maquinas.forEach(maquina -> {
+            if(maquina.getFuncionario() != null){
+                funcionariosTrabalhando.add(maquina.getFuncionario());
+            }
+        });
+
+        ausentes.removeAll(funcionariosTrabalhando);
+
+        ausentes.forEach(funcionario -> {
+            funcionario.setEstresse(Math.max(0f, funcionario.getEstresse() - 0.06f));
+        });
+
     }
 
     private static void verifLeiLittle(Empresa empresa){
@@ -180,7 +260,12 @@ public class Helper {
                     }
                 }else if(produtoAtual.getEtapaAtual() == EtapasMaquinas.SEGUNDA){
                     if(!maquina.isConsumiuRecursos()){
-                        diminuirRecurso(10, empresa);
+                        diminuirRecurso(0, empresa);
+                        maquina.setConsumiuRecursos(!maquina.isConsumiuRecursos());
+                    }
+                }else if(produtoAtual.getEtapaAtual() == EtapasMaquinas.TERCEIRA){
+                    if(!maquina.isConsumiuRecursos()){
+                        diminuirRecurso(0, empresa);
                         maquina.setConsumiuRecursos(!maquina.isConsumiuRecursos());
                     }
                 }
@@ -188,7 +273,6 @@ public class Helper {
                 if(produtoAtual.getPorcentagemCompleto() >= 1f){
                     avancarEtapa(produtoAtual, maquina, empresa);
                     empresa.adicionarProdutoEmProcessamento(produtoAtual);
-                    System.out.println("Produto atual: " + produtoAtual.toString());
                 }
             }
         }
@@ -201,9 +285,30 @@ public class Helper {
 
         if (produto.getEtapaAtual() == EtapasMaquinas.PRIMEIRA) {
             produto.setEtapaAtual(EtapasMaquinas.SEGUNDA);
+            empresa.adicionarFilaLSR(produto);
         } else if (produto.getEtapaAtual() == EtapasMaquinas.SEGUNDA) {
             produto.setEtapaAtual(EtapasMaquinas.TERCEIRA);
-        } else {
+            empresa.adicionarFilaQLT(produto);
+        } else { // TERCEIRA ETAPA
+            if(produto == null){
+                // A MAQUINA JOGOU O PRODUTO FORA
+
+                Log log = new Log(pegarHoraAtual(), "O produto estava danificado e foi descartado!");
+                empresa.adicionarLog(log);
+            }else{
+                if(produto.isDanificado()){
+                    // O PRODUTO ESTAVA QUEBRADO E MESMO ASSIM CONSEGUIU PASSAR PELA MAQUIAN
+
+                    empresa.setDinheiro(empresa.getDinheiro() - 1000);
+                    Log log = new Log(pegarHoraAtual(), "O produto estava danificado e foi vendido! -1000$");
+                    empresa.adicionarLog(log);
+
+                }else{
+                    empresa.setDinheiro(empresa.getDinheiro() + 10000);
+                    Log log = new Log(pegarHoraAtual(), "O produto foi vendido! +10000");
+                    empresa.adicionarLog(log);
+                }
+            }
             empresa.getProdutos().remove(produto);
             empresa.setProdutosFeitos(empresa.getProdutosFeitos() + 1);
             empresa.adicionarLog(new Log(pegarHoraAtual(), "PRODUTO FINALIZADO: " + produto.getNome()));
@@ -212,30 +317,19 @@ public class Helper {
 
     private static void alocarProdutosMaquina(Empresa empresa) {
         for (Maquina maquina : empresa.maquinas) {
-            System.out.println("maquina atual: " + maquina.getId());
             // Só entra se a maquina estiver operando e sem produto
             if (maquina.getStatusMaquina() == StatusMaquina.OPERANDO && maquina.getProdutoAtual() == null) {
 
-                // Espia o primeiro da fila
-                Produto produtoDaVez = empresa.getProdutos().peek();
-
-                if (produtoDaVez == null) return; // Fila vazia, encerra o método
-
-                boolean maquinaCerta = false;
-
-                // Lógica de atribuição baseada na etapa atual
-                if (produtoDaVez.getEtapaAtual() == EtapasMaquinas.PRIMEIRA && maquina.getTipoMaquina() == TipoMaquina.CNC && produtoDaVez.isDisponivel()) {
-                    maquinaCerta = true;
-                } else if (produtoDaVez.getEtapaAtual() == EtapasMaquinas.SEGUNDA && maquina.getTipoMaquina() == TipoMaquina.LSR && produtoDaVez.isDisponivel()) {
-                    maquinaCerta = true;
+                Produto produto = null;
+                if (maquina.getTipoMaquina() == TipoMaquina.CNC) {
+                    produto = empresa.getFilaCNC().poll();
+                } else if (maquina.getTipoMaquina() == TipoMaquina.LSR) {
+                    produto = empresa.getFilaLSR().poll();
+                }else if(maquina.getTipoMaquina() == TipoMaquina.QLTY){
+                    produto = empresa.getFilaQLTY().poll();
                 }
 
-                // TODO("TA DANDO ALGUM ERRO SINISTRO AI QUE O PRODUTO SOME DA LISTA E DESAPARECE")
-
-                if (maquinaCerta) {
-                    // SÓ AQUI o produto sai da esteira e entra na maquina
-
-                    Produto produto = empresa.getProdutos().poll();
+                if (produto != null) {
                     maquina.setProdutoAtual(produto);
                 }
             }
@@ -268,6 +362,10 @@ public class Helper {
 
                     case "MAQUINA_START" -> {
                         log.setMensagem("MAQUINA_START: INICIA O FUNCIONAMENTO DA MAQUINA");
+                    }
+
+                    case "CONTRATAR" -> {
+                        log.setMensagem("CONTRATAR: ADICIONA UM NOVO FUNCIONARIO ALEATORIO POR $2000.");
                     }
 
                     default -> {
@@ -372,11 +470,14 @@ public class Helper {
                 Maquina maquinaEncontrada = empresa.getMaquinas().stream().filter(maquina -> maquina.getId() == idMaquina)
                         .findFirst().orElse(null);
                 if(maquinaEncontrada != null){
-                    maquinaEncontrada.setSaudeMaquina(maquinaEncontrada.getSaudeMaquina() + 0.2f);
-                    if(maquinaEncontrada.getSaudeMaquina() > 1f){
-                        maquinaEncontrada.setSaudeMaquina(1f);
-                    };
-                    empresa.setDinheiro(empresa.getDinheiro() - 5000f);
+                    // Tenta tirar o dinheiro primeiro
+                    if (empresa.manusearDinheiro(false, 5000f)) {
+                        maquinaEncontrada.setSaudeMaquina(maquinaEncontrada.getSaudeMaquina() + 0.2f);
+                        if(maquinaEncontrada.getSaudeMaquina() > 1f) maquinaEncontrada.setSaudeMaquina(1f);
+                        empresa.adicionarLog(new Log(pegarHoraAtual(), "MAQUINA " + idMaquina + " CONSERTADA. -$5000"));
+                    } else {
+                        empresa.adicionarLog(new Log(pegarHoraAtual(), "SALDO INSUFICIENTE PARA CONSERTO!"));
+                    }
                 }
             }
 
@@ -386,6 +487,35 @@ public class Helper {
                         .findFirst().orElse(null);
 
                 debug(maquinaEncontrada.toString());
+            }
+
+            case "MAQUINA_COMPRAR" -> {
+                float precoMaquina = 2000f;
+                String tipo = subComando.toUpperCase();
+
+                if(tipo == null || tipo.isEmpty() || tipo.isBlank()){
+                    empresa.adicionarLog(new Log(pegarHoraAtual(), "PREENCHA COM O TIPO DE MAQUINA DESEJADA"));
+                }
+
+                if(empresa.manusearDinheiro(false, precoMaquina)){
+                    Maquina novaMaquina;
+
+                    switch (tipo){
+                        case "CNC" -> novaMaquina = new CNC();
+                        case "LSR" -> novaMaquina = new LSR();
+                        case "QLT" -> novaMaquina = new QLT();
+                        default -> {
+                            empresa.adicionarLog(new Log(pegarHoraAtual(), "TIPO DE MAQUINA INVALIDO: " + tipo));
+                            empresa.manusearDinheiro(true, precoMaquina);
+                            return;
+                        }
+                    }
+
+                    empresa.adicionarMaquina(novaMaquina);
+                    empresa.adicionarLog(new Log(pegarHoraAtual(), "SUCESSO: " + tipo + " INSTALADA (ID: " + novaMaquina.getId() + ")"));
+                }else{
+                    empresa.adicionarLog(new Log(pegarHoraAtual(), "DINHEIRO INSUFICIENTE: $2000 NECESSARIOS."));
+                }
             }
 
             case "INFO" -> {
@@ -422,10 +552,20 @@ public class Helper {
                     empresa.adicionarLog(new Log(hora, "Alvo '" + busca + "' não encontrado para INFO."));
                 }
             }
+
+            default -> {
+                limparConsoleFull();
+                String hora = pegarHoraAtual();
+                String mensagem = "COMANDO NÃO RECONHECIDO: " + comando;
+
+                empresa.adicionarLog(new Log(hora, mensagem));
+
+                System.out.println(Cores.VERMELHO + "[ERRO] " + Cores.RESET + mensagem);
+            }
         }
     }
 
-    private static String pegarHoraAtual(){
+    public static String pegarHoraAtual(){
         LocalTime agora = LocalTime.now();
         DateTimeFormatter formatador = DateTimeFormatter.ofPattern("HH:mm");
         String horaFormatada = agora.format(formatador);
@@ -449,7 +589,7 @@ public class Helper {
     public static void gerarPedidoNovo(Empresa empresa) {
         double chance = 0.5; // 50% de chance
         if (Math.random() < chance) {
-            int novosPedidos = (int) (Math.random() * 3) + 1;
+            int novosPedidos = (int) (Math.random() * 3);
 
             int i = 0;
             while(i < novosPedidos){
@@ -467,6 +607,8 @@ public class Helper {
                 Produto produto = new Produto(nomeSorteado, 0.0f, EtapasMaquinas.PRIMEIRA);
 
                 empresa.adicionarProdutos(produto);
+
+                empresa.adicionarFilaCNC(produto);
 
                 empresa.setTotalPedidosGerados(empresa.getTotalPedidosGerados() + 1);
 

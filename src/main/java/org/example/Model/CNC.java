@@ -35,7 +35,7 @@ public class CNC extends Maquina {
             }
 
             int resultado = verificarDesgaste(insumo);
-            this.saudeMaquina -= 0.025f;
+            this.saudeMaquina -= 0.010f;
 
             if (resultado == 0) {
                 // Falha no lote

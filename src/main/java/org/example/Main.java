@@ -32,6 +32,8 @@ public class Main {
 
         Funcionario funcionario = new Funcionario(NomeFuncionario.YURI);
         Funcionario funcionario2 = new Funcionario(NomeFuncionario.JESSICA);
+        Funcionario funcionario3 = new Funcionario(NomeFuncionario.MARCOS);
+        Funcionario funcionario4 = new Funcionario(NomeFuncionario.OTAVIO);
         Recurso recurso = new Recurso(TipoRecurso.ACO);
         Recurso recurso2 = new Recurso(TipoRecurso.FERRO);
 
@@ -46,11 +48,16 @@ public class Main {
         empresa.adicionarRecurso(recurso2);
         empresa.adicionarFuncionario(funcionario);
         empresa.adicionarFuncionario(funcionario2);
+        empresa.adicionarFuncionario(funcionario3);
+        empresa.adicionarFuncionario(funcionario4);
         empresa.adicionarMaquina(new CNC(
                 funcionario
         ));
         empresa.adicionarMaquina(new LSR(
-            funcionario2
+                funcionario2
+        ));
+        empresa.adicionarMaquina(new QLT(
+                funcionario3
         ));
         return empresa;
     }
@@ -85,16 +92,14 @@ public class Main {
 
             int saudeMaquina = (int) Math.round(maquina.getSaudeMaquina() * 100);
 
-            // TODO("FAZER PARA AS OUTRAS MAQUINAS")
-
             String corStatus = (maquina.getStatusMaquina().toString().equals("OPERANDO")) ? Cores.VERDE : Cores.VERMELHO;
             if(maquina.getStatusMaquina() == StatusMaquina.OPERANDO){
                 if(maquina.getTipoMaquina() == TipoMaquina.CNC){
-                    System.out.println("MAQUINA " + maquina.getId() + " [CNC-CORTE]   | STATUS: [" + corStatus + "OPERANDO" + Cores.RESET + "]   | SAUDE: " + saudeMaquina + "%");
+                    System.out.println("MAQUINA " + maquina.getId() + " [CNC-CORTE]   | STATUS: [" + corStatus + "OPERANDO" + Cores.RESET + "]   | SAUDE: " + saudeMaquina + "%   | OPERADOR: " + maquina.getFuncionario().getNomeFuncionario());
                 }else if(maquina.getTipoMaquina() == TipoMaquina.LSR){
-                    System.out.println("MAQUINA " + maquina.getId() + " [LSR-LASER]   | STATUS: [" + corStatus + "OPERANDO" + Cores.RESET + "]   | SAUDE: " + saudeMaquina + "%");
+                    System.out.println("MAQUINA " + maquina.getId() + " [LSR-LASER]   | STATUS: [" + corStatus + "OPERANDO" + Cores.RESET + "]   | SAUDE: " + saudeMaquina + "%   | OPERADOR: " + maquina.getFuncionario().getNomeFuncionario());
                 }else{
-                    System.out.println("MAQUINA " + maquina.getId() + " [QLTY]   | STATUS: [" + corStatus + "OPERANDO" + Cores.RESET + "]   | SAUDE: " + saudeMaquina + "%");
+                    System.out.println("MAQUINA " + maquina.getId() + " [QLTY]   | STATUS: [" + corStatus + "OPERANDO" + Cores.RESET + "]   | SAUDE: " + saudeMaquina + "%   | OPERADOR: " + maquina.getFuncionario().getNomeFuncionario());
                 }
 
                 if(maquina.getProdutoAtual() == null){
@@ -102,65 +107,47 @@ public class Main {
                     System.out.println(Cores.CINZA + "------------------------------------------------------------------------" + Cores.RESET);
                 }else{
                     int progressoFormatado = (int) (maquina.getProdutoAtual().getPorcentagemCompleto() * 100);
-                    if(progressoFormatado < 30){
-                        System.out.println("PROCESSO: " + Cores.VERMELHO + progressoFormatado + Cores.RESET + "%");
+                    String corProgresso;
+
+                    if (progressoFormatado < 30) {
+                        corProgresso = Cores.VERMELHO;
+                    } else if (progressoFormatado < 50) {
+                        corProgresso = Cores.ROXO_BRILHANTE;
+                    } else if (progressoFormatado < 70) {
+                        corProgresso = Cores.AMARELO;
+                    } else {
+                        corProgresso = Cores.VERDE;
                     }
-                    if(progressoFormatado > 30 && progressoFormatado < 50){
-                        System.out.println("PROCESSO: " + Cores.ROXO_BRILHANTE + progressoFormatado + Cores.RESET + "%");
-                    }
-                    if(progressoFormatado > 50 && progressoFormatado < 70){
-                        System.out.println("PROCESSO: " + Cores.AMARELO + progressoFormatado + Cores.RESET + "%");
-                    }
-                    if(progressoFormatado > 70 && progressoFormatado <= 100){
-                        System.out.println("PROCESSO: " + Cores.VERDE + progressoFormatado + Cores.RESET + "%");
-                    }
+
+                    System.out.println("PROCESSO: " + corProgresso + progressoFormatado + Cores.RESET + "%");
                     System.out.println(Cores.CINZA + "------------------------------------------------------------------------" + Cores.RESET);
                 }
             }else if(maquina.getStatusMaquina() == StatusMaquina.DESLIGADO){
-                System.out.println("MAQUINA " + maquina.getId() + " [CNC-CORTE]   | STATUS: [" + corStatus + "!!ERRO!!" + Cores.RESET + "]   | SAUDE: " + saudeMaquina + "%");
+                String nomeOperador = (maquina.getFuncionario() != null) ? maquina.getFuncionario().getNomeFuncionario().name() : "SEM OPERADOR";
+                if(maquina.getTipoMaquina() == TipoMaquina.CNC){
+                    System.out.println("MAQUINA " + maquina.getId() + " [CNC-CORTE]   | STATUS: [" + corStatus + "!!ERRO!!" + Cores.RESET + "]   | SAUDE: " + saudeMaquina + "%   | OPERADOR: " + nomeOperador);
+                }else if(maquina.getTipoMaquina() == TipoMaquina.LSR){
+                    System.out.println("MAQUINA " + maquina.getId() + " [LSR-LASER]   | STATUS: [" + corStatus + "!!ERRO!!" + Cores.RESET + "]   | SAUDE: " + saudeMaquina + "%   | OPERADOR: " + nomeOperador);
+                }else{
+                    System.out.println("MAQUINA " + maquina.getId() + " [QLTY]   | STATUS: [" + corStatus + "!!ERRO!!" + Cores.RESET + "]   | SAUDE: " + saudeMaquina + "%   | OPERADOR: " + nomeOperador);
+                }
+
                 System.out.println("PROCESSO: 0%");
                 System.out.println(Cores.CINZA + "------------------------------------------------------------------------" + Cores.RESET);
+                Log log = new Log(Helper.pegarHoraAtual(), "MAQUINA " + maquina.getId() + " ESTA " + Cores.VERMELHO + "!DESLIGADA!" + Cores.RESET);
+                empresa.adicionarLog(log);
             }else if(maquina.getStatusMaquina() == StatusMaquina.STANDBY){
-                System.out.println("MAQUINA " + maquina.getId() + " [CNC-CORTE]   | STATUS: [" + corStatus + "!STANDBY!" + Cores.RESET + "]   | SAUDE: " + saudeMaquina + "%");
+                String nomeOperador = (maquina.getFuncionario() != null) ? maquina.getFuncionario().getNomeFuncionario().name() : "SEM OPERADOR";
+                if(maquina.getTipoMaquina() == TipoMaquina.CNC){
+                    System.out.println("MAQUINA " + maquina.getId() + " [CNC-CORTE]   | STATUS: [" + corStatus + "!!ERRO!!" + Cores.RESET + "]   | SAUDE: " + saudeMaquina + "%   | OPERADOR: " + nomeOperador);
+                }else if(maquina.getTipoMaquina() == TipoMaquina.LSR){
+                    System.out.println("MAQUINA " + maquina.getId() + " [LSR-LASER]   | STATUS: [" + corStatus + "!!ERRO!!" + Cores.RESET + "]   | SAUDE: " + saudeMaquina + "%   | OPERADOR: " + nomeOperador);
+                }else{
+                    System.out.println("MAQUINA " + maquina.getId() + " [QLTY]   | STATUS: [" + corStatus + "!!ERRO!!" + Cores.RESET + "]   | SAUDE: " + saudeMaquina + "%   | OPERADOR: " + nomeOperador);
+                }
                 System.out.println("PROCESSO: 0%");
                 System.out.println(Cores.CINZA + "------------------------------------------------------------------------" + Cores.RESET);
             }
-
-//            if(maquina.getTipoMaquina() == TipoMaquina.CNC){
-//                String corStatus = (maquina.getStatusMaquina().toString().equals("OPERANDO")) ? Cores.VERDE : Cores.VERMELHO;
-//                if(maquina.getStatusMaquina() == StatusMaquina.OPERANDO){
-//                    System.out.println("MAQUINA " + maquina.getId() + " [CNC-CORTE]   | STATUS: [" + corStatus + "OPERANDO" + Cores.RESET + "]   | SAUDE: " + saudeMaquina + "%");
-//                    // TODO("EU ACABEI DE COLOCAR ESSE GETPRODUTOATUAL AQUI")
-//                    if(maquina.getProdutoAtual() == null){
-//                        System.out.println("PROCESSO: 0%");
-//                        System.out.println(Cores.CINZA + "------------------------------------------------------------------------" + Cores.RESET);
-//                    }else{
-//                        int progressoFormatado = (int) (maquina.getProdutoAtual().getPorcentagemCompleto() * 100);
-//                        if(progressoFormatado < 30){
-//                            System.out.println("PROCESSO: " + Cores.VERMELHO + progressoFormatado + Cores.RESET + "%");
-//                        }
-//                        if(progressoFormatado > 30 && progressoFormatado < 50){
-//                            System.out.println("PROCESSO: " + Cores.ROXO_BRILHANTE + progressoFormatado + Cores.RESET + "%");
-//                        }
-//                        if(progressoFormatado > 50 && progressoFormatado < 70){
-//                            System.out.println("PROCESSO: " + Cores.AMARELO + progressoFormatado + Cores.RESET + "%");
-//                        }
-//                        if(progressoFormatado > 70 && progressoFormatado <= 100){
-//                            System.out.println("PROCESSO: " + Cores.VERDE + progressoFormatado + Cores.RESET + "%");
-//                        }
-//                        System.out.println(Cores.CINZA + "------------------------------------------------------------------------" + Cores.RESET);
-//                    }
-//                }else if(maquina.getStatusMaquina() == StatusMaquina.DESLIGADO){
-//                    System.out.println("MAQUINA " + maquina.getId() + " [CNC-CORTE]   | STATUS: [" + corStatus + "!!ERRO!!" + Cores.RESET + "]   | SAUDE: " + saudeMaquina + "%");
-//                    System.out.println("PROCESSO: 0%");
-//                    System.out.println(Cores.CINZA + "------------------------------------------------------------------------" + Cores.RESET);
-//                }else if(maquina.getStatusMaquina() == StatusMaquina.STANDBY){
-//                    System.out.println("MAQUINA " + maquina.getId() + " [CNC-CORTE]   | STATUS: [" + corStatus + "!STANDBY!" + Cores.RESET + "]   | SAUDE: " + saudeMaquina + "%");
-//                    System.out.println("PROCESSO: 0%");
-//                    System.out.println(Cores.CINZA + "------------------------------------------------------------------------" + Cores.RESET);
-//                }
-//            }
-
         }
 
         System.out.print("RECURSOS: ");
